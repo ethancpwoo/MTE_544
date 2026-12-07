@@ -1,6 +1,5 @@
 import numpy as np
 
-
 # Mecanum wheel kinematics
 #
 # The full robot model (wheel positions, roller orientations, chassis) is in
@@ -8,13 +7,12 @@ import numpy as np
 #
 class mecanum_kinematics:
 
-
     def __init__(self, wheel_radius=0.05, lx=0.10, ly=0.10, max_wheel_speed=12.0):
 
         # TODO Part 1: Complete the missing parts
         self.r=wheel_radius
-        self.lx=...
-        self.ly=...
+        self.lx= 0.1
+        self.ly= 0.1
         self.max_wheel_speed=max_wheel_speed
 
 
@@ -22,7 +20,20 @@ class mecanum_kinematics:
     def inverse_kinematics(self, vx, vy, w):
         # TODO Part 1: implement the inverse kinematics
         # (body twist -> wheel angular velocities in order).
-        return ...
+        # Roller angles
+        gammas = np.array([-np.pi/4, np.pi/4, np.pi/4, -np.pi/4])
+        # Parameters into a np array for convienence
+        q_dot = np.array([vx, vy, w])
+        # Define G matricies for IK
+        g_fl =  np.array([[np.cos(0),  np.sin(0), -self.ly], [-np.sin(0), np.cos(0), self.lx]])
+        g_fr =  np.array([[np.cos(0),  np.sin(0), self.ly], [-np.sin(0), np.cos(0), self.lx]])
+        g_rl =  np.array([[np.cos(0),  np.sin(0), -self.ly], [-np.sin(0), np.cos(0), -self.lx]])
+        g_rr =  np.array([[np.cos(0),  np.sin(0), self.ly], [-np.sin(0), np.cos(0), -self.lx]])
+        gamma_vec = np.einsum('ij->ji', np.stack([np.ones((4,)), np.tan(gammas)]))
+        g = np.stack([g_fl, g_fr, g_rl, g_rr]) 
+        # Get wheel speeds by matrix multiplying with linear and angular velocities
+        u = (1/self.r) * np.einsum('wi,wik->wk', gamma_vec, g) @ q_dot
+        return u
 
 
     # Scale ALL the wheels by the same factor so that the fastest one respects
